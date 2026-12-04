@@ -1,6 +1,6 @@
 # swarm-quest
 
-在 herdr-core（`hc`）上做的跨三家 swarm：Claude Code、Codex、Antigravity 在同一塊看板上分工，做一款原創線上遊戲的初版（`GAME.md`，畫風照 `style/reference.png`：自己放一張參考截圖，不進 git；`style/` 另有兩張照它畫的原創樣張）。做法參考 Antigravity 內建的 swarm 模式（一個不做事的隊長、共用看板、`@名字` 叫醒、驗收員），但每個隊員都是各家自己的命令列工具。
+在 herdr-core（`hc`）上做的跨三家 swarm：Claude Code、Codex、Antigravity 在同一塊看板上分工，做一款原創線上遊戲的初版（`GAME.md`，畫風照 `style/reference.png`：用 `style/reference-prompt.md` 的提示詞自己產一張參考截圖，不進 git；`style/` 另有兩張照它畫的原創樣張）。做法參考 Antigravity 內建的 swarm 模式（一個不做事的隊長、共用看板、`@名字` 叫醒、驗收員），但每個隊員都是各家自己的命令列工具。
 
 ## 分工
 
@@ -25,13 +25,14 @@
 | 等有人貼文 | `swarm wait`：訂閱 `hc events --doc swarm-board` |
 | 誰在忙、誰在等 | 各家自己回報的狀態（OSC 7501），`swarm status` 和 Herdr 側欄 |
 | 加隊員／移除 | `swarm add`（`hc run --bg`）／`swarm kill` |
-| 看板畫面 | `swarm watch`（任何終端機都能跑，不用安裝）；另有 Herdr 的 mod `swarm/herdr-mod/swarm-board`（選用，沒裝） |
+| 看板畫面 | Herdr 的 mod `swarm/herdr-mod/swarm-board`：版面照 Antigravity 的 swarm 畫面（總覽、看板、成員、蜂巢關係圖和重播）；不裝 mod 也可以在任何終端機跑 `swarm watch` |
 
 ## 怎麼開團
 
-1. 在 Herdr 裡這個資料夾開一個 Claude Code，跟它說目標。它讀 `CLAUDE.md` 就知道自己是團長。
-2. 團長 `swarm init`、`swarm add` 三個隊員，隊員出現在團長底下。
-3. 側欄出現「等你處理」時，是某個隊員要你同意（第一次進資料夾、第一次用看板指令）。
+1. 照 `style/reference-prompt.md` 的提示詞產一張參考截圖，存成 `style/reference.png`。
+2. 在 Herdr 裡這個資料夾開一個 Claude Code，跟它說目標。它讀 `CLAUDE.md` 就知道自己是團長。
+3. 團長 `swarm init`、`swarm add` 三個隊員，隊員出現在團長底下。
+4. 側欄出現「等你處理」時，是某個隊員要你同意（第一次進資料夾、第一次用看板指令）。
 
 ## 各家在 hc 裡要注意的（2026-12-04 實測）
 
@@ -41,18 +42,41 @@
 
 ## 看板畫面
 
-```sh
-./swarm/swarm watch        # 在 Herdr 開一個分頁跑它：看板或隊員一有變化就重畫，Ctrl-C 離開
-```
+<p>
+  <img src="docs/swarm-board.png" width="32%" alt="一場跑完的關係圖：團長在中間，三個隊員的外框都變成整圈綠">
+  <img src="docs/swarm-board-replay.png" width="32%" alt="重播到第 19 則：團長的訊息沿著線飛向畫師">
+  <img src="docs/swarm-board-empty.png" width="32%" alt="開團前：虛線的空位">
+</p>
 
-### Herdr 看板面板（選用）
+左：一場跑完（彩排，48 則貼文）。中：重播到第 19 則，團長退回畫師的圖，訊息正飛過去。右：開團前。
 
 ```sh
 herdr-app check swarm/herdr-mod/swarm-board      # 只檢查，不安裝
 cp -R swarm/herdr-mod/swarm-board ~/.config/herdr-app/mods/   # 安裝（會改到你的 Herdr，先確定）
 ```
 
-面板讀這個資料夾的 `swarm/swarm`。放在別的地方時，在面板的 localStorage 設 `swarm` 為它的路徑。
+第一次裝好，Herdr 照 `mod.json` 把它放在視窗最右邊一欄（寬 480）。想讓它跟 Files、Changes 一樣待在對話右邊的側欄：複製一份版面（`herdr-app do layout.clone '{"name":"main","as":"swarm"}'`），在 `~/.config/herdr-app/layouts/swarm.json` 的 `panel` 把 `hidden` 改成 `false`，`panel-body` 的 `children` 最前面加一個 block，`active` 設成它：
+
+```json
+{ "id": "swarm", "type": "block", "content": { "mod": "swarm-board", "props": { "bare": true } } }
+```
+
+只想在團長旁邊開一格：`herdr-app do pane.split '{"direction":"right","mod":"swarm-board"}'`。資料夾不在 `~/Documents/GitHub/swarm-quest` 時，props 加 `"swarm":"<這個資料夾>/swarm/swarm"`。
+
+面板有四頁，版面照 Antigravity 的 swarm 畫面：
+
+- **關係圖**：團長在中間的六角格，隊員圍在旁邊；開團前是虛線的空位。外框照任務進度一圈圈變綠，整圈綠是交代的都做完了；有人貼文時，一個寄件人顏色的點沿著線飛到被點名的人，藍框和箭頭留一下；橘色虛線是在等你同意。下面是最近三則對話。
+- **時間軸**：整場的每則貼文排成一條，顏色是發文的那一家（團長的高一點，`[done]` 是綠色最高），點一下跳到那一則；▶ 從第一則開始重播，「點名」切換成誰叫了誰幾次。
+- **總覽**：貼文數、任務、歷時、各隊員進度。**看板**：全部貼文。**成員**：各家和狀態，點一下切到它的終端機。
+- 有隊員在等你同意時，最上面出現一條「○○在等你同意　切過去 →」，點了直接切到它的終端機。
+
+任務的算法：團長點名一個隊員的貼文算一件任務，那個隊員之後貼的 `[done]` 把之前的任務都算完成。
+
+### 不裝 mod
+
+```sh
+./swarm/swarm watch        # 在 Herdr 開一個分頁跑它：看板或隊員一有變化就重畫，Ctrl-C 離開
+```
 
 ## 授權
 
