@@ -2,6 +2,34 @@
 
 在 herdr-core（`hc`）上做的跨三家 swarm：Claude Code、Codex、Antigravity 在同一塊看板上分工，做一款原創線上遊戲的初版（`GAME.md`）。做法參考 Antigravity 內建的 swarm 模式（一個不做事的隊長、共用看板、`@名字` 叫醒、驗收員），但每個隊員都是各家自己的命令列工具。
 
+## 做出來的樣子
+
+下面是 2026-12-04 一次彩排的成品，從開團到收團約 45 分鐘、看板上 35 則貼文。遊戲叫《織雲記》，名字、世界觀、角色和怪物都是團長和畫師自己想的；每次開團都會做出不同的遊戲。
+
+登入畫面：
+
+![登入畫面](docs/screenshots/login.jpg)
+
+兩個瀏覽器視窗同時在主城，互相看得到、聊天會冒在頭上：
+
+![兩個視窗](docs/screenshots/two-windows.jpg)
+
+打怪地圖，兩個人合打同一隻，技能「旋風梭」和傷害數字：
+
+![打怪地圖](docs/screenshots/field.jpg)
+
+主城和 NPC 對話：
+
+![主城](docs/screenshots/town.jpg)
+
+![NPC 對話](docs/screenshots/npc.jpg)
+
+畫師（Codex）開工時先畫的風格代表圖，後面的圖都照它畫：
+
+![風格代表圖](docs/screenshots/style-ref.jpg)
+
+分工：團長（Claude Code）寫規格、分工、驗收，不寫程式；工匠（Claude Code）寫遊戲和伺服器；畫師（Codex）畫全部的圖；斥候（Antigravity）寫地圖和怪物資料，開兩個瀏覽器視窗實際玩過才驗收。
+
 ## 需要
 
 - [herdr-core](https://herdr.dev/core/)（`hc`，這裡用 0.1.23 測過）
@@ -29,9 +57,8 @@
 ## 各家在 hc 裡要注意的（2026-12-04 實測）
 
 - **Claude Code**：新資料夾先問要不要信任，預設選項是「No, exit」。`--allowedTools` 會把後面的字都當成工具名，提示詞要放在它前面。
-- **Codex**：要用 `codex --no-daemon -s workspace-write -c sandbox_workspace_write.network_access=true`。預設沙盒連不到 hc，`hc send` 失敗（`unavailable`），而且它可能不顯示錯誤就回「ok」。信任資料夾的畫面不回報狀態。
+- **Codex**：要用 `codex --no-daemon -s workspace-write -c sandbox_workspace_write.network_access=true`。預設沙盒連不到 hc，`hc send` 失敗（`unavailable`），而且它可能不顯示錯誤就回「ok」。信任資料夾的畫面不回報狀態，`swarm status` 和 `swarm watch` 會直接看畫面，標成卡住。
 - **Antigravity**（`agy -i`）：信任資料夾、執行看板指令都會先問（選 2「這次對話都允許 `./swarm/swarm`」就不再問）；它工作中收到的訊息會排進佇列，做完手上的才處理，看板上會標「排隊中」。
-- **Codex** 的信任資料夾畫面不回報狀態：`swarm status` 和 `swarm watch` 會直接看畫面，標成卡住。
 
 ## 看板畫面
 
@@ -47,3 +74,7 @@ cp -R swarm/herdr-mod/swarm-board ~/.config/herdr-app/mods/   # 安裝（會改�
 ```
 
 面板讀這個資料夾的 `swarm/swarm`。放在別的地方時，在面板的 localStorage 設 `swarm` 為它的路徑。
+
+## 授權
+
+[MIT](LICENSE)
