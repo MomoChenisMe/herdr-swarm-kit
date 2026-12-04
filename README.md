@@ -2,33 +2,12 @@
 
 在 herdr-core（`hc`）上做的跨三家 swarm：Claude Code、Codex、Antigravity 在同一塊看板上分工，做一款原創線上遊戲的初版（`GAME.md`）。做法參考 Antigravity 內建的 swarm 模式（一個不做事的隊長、共用看板、`@名字` 叫醒、驗收員），但每個隊員都是各家自己的命令列工具。
 
-## 做出來的樣子
+## 分工
 
-下面是 2026-12-04 一次彩排的成品，從開團到收團約 45 分鐘、看板上 35 則貼文。遊戲叫《織雲記》，名字、世界觀、角色和怪物都是團長和畫師自己想的；每次開團都會做出不同的遊戲。
-
-登入畫面：
-
-![登入畫面](docs/screenshots/login.jpg)
-
-兩個瀏覽器視窗同時在主城，互相看得到、聊天會冒在頭上：
-
-![兩個視窗](docs/screenshots/two-windows.jpg)
-
-打怪地圖，兩個人合打同一隻，技能「旋風梭」和傷害數字：
-
-![打怪地圖](docs/screenshots/field.jpg)
-
-主城和 NPC 對話：
-
-![主城](docs/screenshots/town.jpg)
-
-![NPC 對話](docs/screenshots/npc.jpg)
-
-畫師（Codex）開工時先畫的風格代表圖，後面的圖都照它畫：
-
-![風格代表圖](docs/screenshots/style-ref.jpg)
-
-分工：團長（Claude Code）寫規格、分工、驗收，不寫程式；工匠（Claude Code）寫遊戲和伺服器；畫師（Codex）畫全部的圖；斥候（Antigravity）寫地圖和怪物資料，開兩個瀏覽器視窗實際玩過才驗收。
+- **團長**（Claude Code）：寫規格、分工、驗收，不寫程式
+- **工匠**（Claude Code）：寫遊戲和伺服器
+- **畫師**（Codex）：畫全部的圖
+- **斥候**（Antigravity）：寫地圖和怪物資料，開兩個瀏覽器視窗實際玩過才驗收
 
 ## 需要
 
