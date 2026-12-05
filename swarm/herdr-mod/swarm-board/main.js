@@ -93,13 +93,17 @@ function ordered(members) {
 }
 
 // Tasks: every post the captain addresses to a member (other than its closing post) is a
-// task for them; a later [done] from that member settles every task it was given before.
+// task for them; a later [done] from that member settles every task it was given before,
+// and the captain's own [done] closes the run and settles whatever is still open (members
+// often answer a small fix without marking it [done]).
 function progress(members, posts) {
   const p = {};
   for (const n of Object.keys(members)) p[n] = { given: 0, settled: 0, open: 0, posts: 0 };
   for (const post of posts) {
     if (p[post.from]) p[post.from].posts++;
-    if (post.from === "captain" && !post.done) {
+    if (post.from === "captain" && post.done) {
+      for (const n of Object.keys(p)) { p[n].settled += p[n].open; p[n].open = 0; }
+    } else if (post.from === "captain") {
       for (const n of post.to ?? []) if (p[n] && n !== "captain") { p[n].given++; p[n].open++; }
     } else if (post.done && p[post.from]) {
       p[post.from].settled += p[post.from].open;
