@@ -1,4 +1,8 @@
-# swarm-quest
+# herdr-swarm-kit
+
+在 [Herdr](https://herdr.dev/) 上組一支跨三家的 agent 團隊的工具包：看板工具（`swarm/swarm`）、團隊規則、四個角色檔，加上一個看板面板 Mod。Claude Code、Codex、Antigravity 各自用自己的命令列工具，在同一塊看板上派工、回報、退件。
+
+原名 swarm-quest，2026-12-07 改名；舊網址會自動轉到這裡。
 
 在 herdr-core（`hc`）上做的跨三家 swarm：Claude Code、Codex、Antigravity 在同一塊看板上分工，做一款原創線上遊戲的初版（`GAME.md`，畫風照 `style/reference.png`：用 `style/reference-prompt.md` 的提示詞自己產一張參考截圖，不進 git；`style/` 另有兩張照它畫的原創樣張）。做法參考 Antigravity 內建的 swarm 模式（一個不做事的隊長、共用看板、`@名字` 叫醒、驗收員），但每個隊員都是各家自己的命令列工具。
 
@@ -28,6 +32,10 @@
 | 看板畫面 | Herdr 的 mod `swarm/herdr-mod/swarm-board`：版面照 Antigravity 的 swarm 畫面（總覽、看板、成員、蜂巢關係圖和重播）；不裝 mod 也可以在任何終端機跑 `swarm watch` |
 
 ## 怎麼開團
+
+```sh
+git clone https://github.com/MomoChenisMe/herdr-swarm-kit.git ~/Documents/GitHub/herdr-swarm-kit
+```
 
 1. 照 `style/reference-prompt.md` 的提示詞產一張參考截圖，存成 `style/reference.png`。
 2. 在 Herdr 裡這個資料夾開一個 Claude Code，跟它說目標。它讀 `CLAUDE.md` 就知道自己是團長。
@@ -61,7 +69,7 @@ cp -R swarm/herdr-mod/swarm-board ~/.config/herdr-app/mods/   # 安裝（會改�
 { "id": "swarm", "type": "block", "content": { "mod": "swarm-board", "props": { "bare": true } } }
 ```
 
-只想在團長旁邊開一格：`herdr-app do pane.split '{"direction":"right","mod":"swarm-board"}'`。資料夾不在 `~/Documents/GitHub/swarm-quest` 時，props 加 `"swarm":"<這個資料夾>/swarm/swarm"`。
+只想在團長旁邊開一格：`herdr-app do pane.split '{"direction":"right","mod":"swarm-board"}'`。資料夾不在 `~/Documents/GitHub/herdr-swarm-kit` 時，props 加 `"swarm":"<這個資料夾>/swarm/swarm"`。
 
 面板有四頁，版面照 Antigravity 的 swarm 畫面：
 

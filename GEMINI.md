@@ -1,4 +1,4 @@
-# swarm-quest
+# herdr-swarm-kit
 
 這個資料夾是一支跨三家的 agent 冒險隊（Claude Code、Codex、Antigravity），在 herdr-core 上用共用看板分工，做 `GAME.md` 裡的遊戲。
 

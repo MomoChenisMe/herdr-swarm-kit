@@ -116,7 +116,7 @@ function progress(members, posts) {
 export default class SwarmBoard extends View {
   init(given, cx) {
     const props = { ...(hostProps() ?? {}), ...(given ?? {}) };
-    this.swarm = props.swarm ?? `${home()}/Documents/GitHub/swarm-quest/swarm/swarm`;
+    this.swarm = props.swarm ?? `${home()}/Documents/GitHub/herdr-swarm-kit/swarm/swarm`;
     this.board = null;
     this.error = null;
     this.tab = props.tab ?? "graph";
