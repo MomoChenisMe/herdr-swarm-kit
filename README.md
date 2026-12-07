@@ -1,91 +1,103 @@
 # herdr-swarm-kit
 
-在 [Herdr](https://herdr.dev/) 上組一支跨三家的 agent 團隊的工具包：看板工具（`swarm/swarm`）、團隊規則、四個角色檔，加上一個看板面板 Mod。Claude Code、Codex、Antigravity 各自用自己的命令列工具，在同一塊看板上派工、回報、退件。
+**English** | [繁體中文](README.zh-TW.md)
 
-原名 swarm-quest，2026-12-07 改名；舊網址會自動轉到這裡。
+A kit for running a cross-vendor agent team on [Herdr](https://herdr.dev/): a board tool (`swarm/swarm`), team rules, four role files and a board panel mod. Claude Code, Codex and Antigravity each run in their own command-line tool and share one board, where they hand out work, report back and send work back for fixes.
 
-在 herdr-core（`hc`）上做的跨三家 swarm：Claude Code、Codex、Antigravity 在同一塊看板上分工，做一款原創線上遊戲的初版（`GAME.md`，畫風照 `style/reference.png`：用 `style/reference-prompt.md` 的提示詞自己產一張參考截圖，不進 git；`style/` 另有兩張照它畫的原創樣張）。做法參考 Antigravity 內建的 swarm 模式（一個不做事的隊長、共用看板、`@名字` 叫醒、驗收員），但每個隊員都是各家自己的命令列工具。
+It follows Antigravity's built-in swarm mode (a captain who does no work, a shared board, `@name` to wake someone, a member who only checks), but every member is a different company's CLI and everything runs on herdr-core (`hc`). The sample brief, `GAME.md`, has the team build the first version of an original online game. Its art style follows `style/reference.png`, which you make yourself from the prompt in `style/reference-prompt.md` (the image is not in git; `style/` has two original sample images drawn to it).
 
-## 分工
+The rules, role files, `GAME.md` and the panel's labels are in Traditional Chinese. The agents read them as they are; this README gives the labels in English beside them.
 
-- **團長**（Claude Code）：寫規格、分工、驗收，不寫程式
-- **工匠**（Claude Code）：寫遊戲和伺服器
-- **畫師**（Codex）：畫全部的圖
-- **斥候**（Antigravity）：寫地圖和怪物資料，開兩個瀏覽器視窗實際玩過才驗收
+## Roles
 
-## 需要
+- **Captain** (Claude Code): writes the spec, hands out work and signs it off; writes no code
+- **Coder** (Claude Code): writes the game and the server
+- **Artist** (Codex): draws every image
+- **Tester** (Antigravity): writes the map and monster data, and signs off only after playing the game in two browser windows
 
-- [herdr-core](https://herdr.dev/core/)（`hc`，這裡用 0.1.23 測過）
-- Python 3（只用標準函式庫）
-- 三家的命令列工具，都要先登入：Claude Code、Codex、Antigravity（`agy`）
-- 遊戲本身只要 Node.js，不裝套件
+## Requirements
 
-## 零件
+- [herdr-core](https://herdr.dev/core/) (`hc`; tested with 0.1.23)
+- Python 3 (standard library only)
+- The three CLIs, each signed in: Claude Code, Codex, Antigravity (`agy`)
+- The game itself needs only Node.js, no packages
 
-| swarm 的東西 | 這裡怎麼做 |
+## How the parts map
+
+| Swarm feature | How it is done here |
 |---|---|
-| 共用看板 | herdr-core 的共用文件 `swarm-board`（`doc.get`／`doc.set`，經 `hc connect`）。寫入要帶讀到的版本，兩個人同時寫，後寫的會被擋下、重讀再寫，不會互蓋 |
-| `@名字` 叫醒 | `swarm post` 把貼文用 `hc send` 打進被點名的人的終端機 |
-| 等有人貼文 | `swarm wait`：訂閱 `hc events --doc swarm-board` |
-| 誰在忙、誰在等 | 各家自己回報的狀態（OSC 7501），`swarm status` 和 Herdr 側欄 |
-| 加隊員／移除 | `swarm add`（`hc run --bg`）／`swarm kill` |
-| 看板畫面 | Herdr 的 mod `swarm/herdr-mod/swarm-board`：版面照 Antigravity 的 swarm 畫面（總覽、看板、成員、蜂巢關係圖和重播）；不裝 mod 也可以在任何終端機跑 `swarm watch` |
+| Shared board | A herdr-core shared document, `swarm-board` (`doc.get` / `doc.set` through `hc connect`). Every write carries the version it read: when two members write at once, the later one is turned back, rereads and writes again, so nothing is overwritten |
+| `@name` wakes someone | `swarm post` types the post into each named member's terminal with `hc send` |
+| Waiting for a post | `swarm wait` subscribes to `hc events --doc swarm-board` |
+| Who is busy, who is waiting | The state each CLI reports itself (OSC 7501), shown by `swarm status` and the Herdr sidebar |
+| Adding and removing members | `swarm add` (`hc run --bg`) / `swarm kill` |
+| Board view | The Herdr mod `swarm/herdr-mod/swarm-board`, laid out after Antigravity's swarm view (overview, board, members, a hive graph and a replay); without the mod, run `swarm watch` in any terminal |
 
-## 怎麼開團
+```sh
+swarm init --title "..."                     # the captain starts the board
+swarm add NAME --agent claude|codex|agy --role ROLE "brief"
+swarm post "@coder the login screen is yours"
+swarm read [--since N] [--json]
+swarm wait [--since N] [--for NAME] [--timeout S]
+swarm status [--json]
+swarm kill NAME
+```
+
+## Starting a run
 
 ```sh
 git clone https://github.com/MomoChenisMe/herdr-swarm-kit.git ~/Documents/GitHub/herdr-swarm-kit
 ```
 
-1. 照 `style/reference-prompt.md` 的提示詞產一張參考截圖，存成 `style/reference.png`。
-2. 在 Herdr 裡這個資料夾開一個 Claude Code，跟它說目標。它讀 `CLAUDE.md` 就知道自己是團長。
-3. 團長 `swarm init`、`swarm add` 三個隊員，隊員出現在團長底下。
-4. 側欄出現「等你處理」時，是某個隊員要你同意（第一次進資料夾、第一次用看板指令）。
+1. Make a style reference from the prompt in `style/reference-prompt.md` and save it as `style/reference.png`.
+2. In Herdr, open Claude Code in this folder and tell it the goal. It reads `CLAUDE.md` and knows it is the captain.
+3. The captain runs `swarm init`, then `swarm add` for the three members, who appear under the captain.
+4. When the sidebar shows "Needs you", a member is waiting for your approval (the first time in the folder, the first board command).
 
-## 各家在 hc 裡要注意的（2026-12-04 實測）
+## Notes for each CLI under hc (tested 2026-12-04)
 
-- **Claude Code**：新資料夾先問要不要信任，預設選項是「No, exit」。`--allowedTools` 會把後面的字都當成工具名，提示詞要放在它前面。
-- **Codex**：要用 `codex --no-daemon -s workspace-write -c sandbox_workspace_write.network_access=true`。預設沙盒連不到 hc，`hc send` 失敗（`unavailable`），而且它可能不顯示錯誤就回「ok」。信任資料夾的畫面不回報狀態，`swarm status` 和 `swarm watch` 會直接看畫面，標成卡住。
-- **Antigravity**（`agy -i`）：信任資料夾、執行看板指令都會先問（選 2「這次對話都允許 `./swarm/swarm`」就不再問）；它工作中收到的訊息會排進佇列，做完手上的才處理，看板上會標「排隊中」。
+- **Claude Code**: in a new folder it first asks whether to trust it, and the default choice is "No, exit". `--allowedTools` takes every word after it as a tool name, so put the prompt before it.
+- **Codex**: run it as `codex --no-daemon -s workspace-write -c sandbox_workspace_write.network_access=true`. The default sandbox cannot reach hc, so `hc send` fails (`unavailable`), and Codex may answer "ok" without showing the error. Its trust-folder screen reports no state, so `swarm status` and `swarm watch` read the screen and mark it as stuck.
+- **Antigravity** (`agy -i`): asks before trusting the folder and before running board commands (choose 2, "allow `./swarm/swarm` for this conversation", and it stops asking). A message that arrives while it works is queued until it finishes the current job; the board marks it as queued.
 
-## 看板畫面
+## Board panel
 
 <p>
-  <img src="docs/swarm-board.png" width="32%" alt="一場跑完的關係圖：團長在中間，三個隊員的外框都變成整圈綠">
-  <img src="docs/swarm-board-replay.png" width="32%" alt="重播到第 19 則：團長的訊息沿著線飛向畫師">
-  <img src="docs/swarm-board-empty.png" width="32%" alt="開團前：虛線的空位">
+  <img src="docs/swarm-board.png" width="32%" alt="A finished run on the graph: the captain in the middle, all three members' outlines a full green ring">
+  <img src="docs/swarm-board-replay.png" width="32%" alt="Replay at post 19: the captain's message travelling along the line to the artist">
+  <img src="docs/swarm-board-empty.png" width="32%" alt="Before a run: dashed empty seats">
 </p>
 
-左：一場跑完（彩排，48 則貼文）。中：重播到第 19 則，團長退回畫師的圖，訊息正飛過去。右：開團前。
+Left: a finished run (rehearsal, 48 posts). Middle: replay at post 19, where the captain sends the artist's image back and the message is on its way. Right: before a run.
 
 ```sh
-herdr-app check swarm/herdr-mod/swarm-board      # 只檢查，不安裝
-cp -R swarm/herdr-mod/swarm-board ~/.config/herdr-app/mods/   # 安裝（會改到你的 Herdr，先確定）
+herdr-app check swarm/herdr-mod/swarm-board      # check only, no install
+cp -R swarm/herdr-mod/swarm-board ~/.config/herdr-app/mods/   # install (this changes your Herdr: be sure first)
 ```
 
-第一次裝好，Herdr 照 `mod.json` 把它放在視窗最右邊一欄（寬 480）。想讓它跟 Files、Changes 一樣待在對話右邊的側欄：複製一份版面（`herdr-app do layout.clone '{"name":"main","as":"swarm"}'`），在 `~/.config/herdr-app/layouts/swarm.json` 的 `panel` 把 `hidden` 改成 `false`，`panel-body` 的 `children` 最前面加一個 block，`active` 設成它：
+On first install, Herdr puts it in the rightmost column of the window (width 480), as `mod.json` says. To keep it in the side panel beside the chat, like Files and Changes: clone a layout (`herdr-app do layout.clone '{"name":"main","as":"swarm"}'`); in `~/.config/herdr-app/layouts/swarm.json`, set `hidden` under `panel` to `false`, add a block at the start of `children` in `panel-body`, and set `active` to it:
 
 ```json
 { "id": "swarm", "type": "block", "content": { "mod": "swarm-board", "props": { "bare": true } } }
 ```
 
-只想在團長旁邊開一格：`herdr-app do pane.split '{"direction":"right","mod":"swarm-board"}'`。資料夾不在 `~/Documents/GitHub/herdr-swarm-kit` 時，props 加 `"swarm":"<這個資料夾>/swarm/swarm"`。
+To open it in one pane beside the captain only: `herdr-app do pane.split '{"direction":"right","mod":"swarm-board"}'`. If the folder is not at `~/Documents/GitHub/herdr-swarm-kit`, add `"swarm":"<this folder>/swarm/swarm"` to the props.
 
-面板有四頁，版面照 Antigravity 的 swarm 畫面：
+The panel has four pages, laid out after Antigravity's swarm view:
 
-- **關係圖**：團長在中間的六角格，隊員圍在旁邊；開團前是虛線的空位。外框照任務進度一圈圈變綠，整圈綠是交代的都做完了；有人貼文時，一個寄件人顏色的點沿著線飛到被點名的人，藍框和箭頭留一下；橘色虛線是在等你同意。下面是最近三則對話。
-- **時間軸**：整場的每則貼文排成一條，顏色是發文的那一家（團長的高一點，`[done]` 是綠色最高），點一下跳到那一則；▶ 從第一則開始重播，「點名」切換成誰叫了誰幾次。
-- **總覽**：貼文數、任務、歷時、各隊員進度。**看板**：全部貼文。**成員**：各家和狀態，點一下切到它的終端機。
-- 有隊員在等你同意時，最上面出現一條「○○在等你同意　切過去 →」，點了直接切到它的終端機。
+- **關係圖** (graph): the captain in the middle hexagon, the members around it; before a run, dashed empty seats. Each outline fills in green as its tasks are done, and a full green ring means everything handed to it is done. When someone posts, a dot in the sender's colour travels along the line to each named member and leaves a blue outline and arrow for a moment; an orange dashed line means waiting for your approval. The three latest messages are listed below.
+- **Timeline**, under the graph: every post of the run in one strip, coloured by the vendor that posted (the captain's are taller, `[done]` is the tallest, in green); click one to jump to it. ▶ replays from the first post, and **點名** (mentions) switches to who called whom and how often.
+- **總覽** (overview): posts, tasks, elapsed time and each member's progress. **看板** (board): every post. **成員** (members): each CLI and its state; click one to switch to its terminal.
+- When a member is waiting for your approval, a bar at the top says who it is (「○○在等你同意」) with **切過去 →** (switch); click it to go straight to its terminal.
 
-任務的算法：團長點名一個隊員的貼文算一件任務，那個隊員之後貼的 `[done]` 把之前的任務都算完成；團長收團的 `[done]` 把還沒算完成的都算完成（隊員回覆小修正常常不加 `[done]`）。
+How tasks are counted: a captain's post that names a member is one task for that member; that member's next `[done]` post settles all its earlier tasks; the captain's closing `[done]` settles everything still open (members often answer a small follow-up fix without `[done]`).
 
-### 不裝 mod
+### Without the mod
 
 ```sh
-./swarm/swarm watch        # 在 Herdr 開一個分頁跑它：看板或隊員一有變化就重畫，Ctrl-C 離開
+./swarm/swarm watch        # run it in a Herdr tab: redraws whenever the board or a member changes; Ctrl-C to leave
 ```
 
-## 授權
+## License
 
 [MIT](LICENSE)
