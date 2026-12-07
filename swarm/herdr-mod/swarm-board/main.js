@@ -14,9 +14,10 @@ import { exec, home, terminals, theme, run, props as hostProps } from "herdr";
 const VENDOR = { claude: "#D97757", codex: "#10A37F", agy: "#4285F4" };
 const VENDOR_NAME = { claude: "Claude Code", codex: "Codex", agy: "Antigravity" };
 const PROGRAM = { claude: "claude", codex: "codex", agy: "antigravity" };
-const ROLE = { captain: "團長", coder: "工匠", artist: "畫師", tester: "斥候" };
-const ROLE_ORDER = ["coder", "artist", "tester"];
-const STATE = { working: "工作中", blocked: "等你處理", done: "完成", idle: "待命", killed: "離隊", gone: "不在", live: "在線" };
+const LEAD = "pm";
+const ROLE = { pm: "PM", senior: "資深工程師", engineer: "工程師", designer: "遊戲企劃", artist: "美術設計師", qa: "QA 測試" };
+const ROLE_ORDER = ["senior", "engineer", "designer", "artist", "qa"];
+const STATE = { working: "工作中", blocked: "等你處理", done: "完成", idle: "待命", killed: "離開", gone: "不在", live: "在線" };
 
 const GREEN = "#5E8F3F", GREEN_FILL = "#EEF4E7";
 const BLUE = "#3D7BD9";
@@ -25,7 +26,7 @@ const GREY = "#C8CDD4", LIVE = "#3FA34D";
 const FLIGHT_MS = 900;    // a post's dot takes this long to reach the members it names
 const FRESH_MS = 12000;   // how long the newest post's arrows stay up when live
 
-// ---- hive geometry: flat-top hexagons sized to the panel, the captain in the middle ----
+// ---- hive geometry: flat-top hexagons sized to the panel, the PM in the middle ----
 
 const HEX = [[0.25, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0.25, 1], [0, 0.5]];
 
@@ -77,7 +78,7 @@ const clock = (at) => (at ?? "").slice(11, 16);
 const ms = (at) => (at ? Date.parse(at) : NaN);
 const strip = (text) => text.replace(/^(@[a-z0-9_-]+[\s,，、]*)+/, "");
 const ease = (x) => 1 - Math.pow(1 - x, 3);
-const closedRun = (posts) => posts.some((p) => p.from === "captain" && p.done);
+const closedRun = (posts) => posts.some((p) => p.from === LEAD && p.done);
 const roleOf = (members, n) => ROLE[members[n]?.role ?? n] ?? n;
 const named = (p, members) => (p.to?.length ? p.to : Object.keys(members).filter((n) => n !== p.from));
 
@@ -89,22 +90,22 @@ function span(a, b) {
 
 function ordered(members) {
   const rank = (n) => { const i = ROLE_ORDER.indexOf(members[n]?.role ?? n); return i < 0 ? 99 : i; };
-  return Object.keys(members).filter((n) => n !== "captain").sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  return Object.keys(members).filter((n) => n !== LEAD).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 }
 
-// Tasks: every post the captain addresses to a member (other than its closing post) is a
+// Tasks: every post the PM addresses to a member (other than its closing post) is a
 // task for them; a later [done] from that member settles every task it was given before,
-// and the captain's own [done] closes the run and settles whatever is still open (members
+// and the PM's own [done] closes the run and settles whatever is still open (members
 // often answer a small fix without marking it [done]).
 function progress(members, posts) {
   const p = {};
   for (const n of Object.keys(members)) p[n] = { given: 0, settled: 0, open: 0, posts: 0 };
   for (const post of posts) {
     if (p[post.from]) p[post.from].posts++;
-    if (post.from === "captain" && post.done) {
+    if (post.from === LEAD && post.done) {
       for (const n of Object.keys(p)) { p[n].settled += p[n].open; p[n].open = 0; }
-    } else if (post.from === "captain") {
-      for (const n of post.to ?? []) if (p[n] && n !== "captain") { p[n].given++; p[n].open++; }
+    } else if (post.from === LEAD) {
+      for (const n of post.to ?? []) if (p[n] && n !== LEAD) { p[n].given++; p[n].open++; }
     } else if (post.done && p[post.from]) {
       p[post.from].settled += p[post.from].open;
       p[post.from].open = 0;
@@ -330,7 +331,7 @@ export default class SwarmBoard extends View {
       div().h(2),
       div().relative().child(this.icon(m.agent, 28))
         .child(div().absolute().top(-2).right(-5).w(9).h(9).rounded(5).bg(dot).border_1().border_color("#FFFFFF")),
-      div().text_size(11.5).text_color(t.muted).child(VENDOR_NAME[m.agent] ?? m.agent ?? ""),
+      div().text_size(11.5).text_color(t.muted).child(m.model ?? VENDOR_NAME[m.agent] ?? m.agent ?? ""),
       h_flex().gap(4).items_center()
         .child(div().text_size(11).text_color(state === "blocked" ? AMBER : t.dim).child(STATE[state] ?? state ?? ""))
         .when(!!pg?.given, (el) => el.child(div().text_size(11).text_color(t.dim).child(`· ${pg.settled}/${pg.given}`))),
@@ -360,7 +361,7 @@ export default class SwarmBoard extends View {
     const names = ordered(members);
     const ghosts = Math.max(0, 3 - names.length); // empty seats until the usual three have joined
     const g = geometry(this.width, names.length + ghosts);
-    const pos = { captain: [g.cx, g.cy] };
+    const pos = { [LEAD]: [g.cx, g.cy] };
     names.slice(0, g.slots.length).forEach((n, i) => { pos[n] = [g.cx + g.slots[i][0], g.cy + g.slots[i][1]]; });
     const prog = progress(members, posts);
     const replay = this.cursor != null;
@@ -410,15 +411,16 @@ export default class SwarmBoard extends View {
     const closed = closedRun(posts);
     const plain = { fill: "#FFFFFF", border: GREY, width: 1.5 };
     const hexes = [];
-    const cap = members.captain;
+    const cap = members[LEAD];
     if (cap) {
-      const look = !hive ? plain : this.look(closed ? "idle" : stateOf("captain"), closed, lit.has("captain"));
-      hexes.push(this.hexagon(g, "hx-captain", g.cx, g.cy, look, hive && total ? settled / total : 0, [
+      const look = !hive ? plain : this.look(closed ? "idle" : stateOf(LEAD), closed, lit.has(LEAD));
+      hexes.push(this.hexagon(g, "hx-lead", g.cx, g.cy, look, hive && total ? settled / total : 0, [
         this.icon(cap.agent, 36),
         div().h(3),
-        div().text_size(14.5).font_semibold().text_color(t.foreground).child("團長"),
+        div().text_size(14.5).font_semibold().text_color(t.foreground).child("PM"),
+        ...(cap.model ? [div().text_size(11.5).text_color(t.muted).child(cap.model)] : []),
         div().text_size(12).text_color(closed ? GREEN : t.muted).when(closed, (el) => el.font_semibold())
-          .child(closed ? `收團 · ${settled}/${total}` : total ? `${settled}/${total} 完成` : "開團中"),
+          .child(closed ? `收工 · ${settled}/${total}` : total ? `${settled}/${total} 完成` : "開工中"),
       ]));
     }
     for (const n of names) {
@@ -431,9 +433,9 @@ export default class SwarmBoard extends View {
     }
     const ghost = { fill: "#FAFAFA", border: GREY, width: 1.5, dash: [4, 4] };
     const seat = (key, x, y, text) => this.hexagon(g, key, x, y, ghost, 0, [div().text_size(12).text_color(t.dim).child(text)]);
-    if (!cap) hexes.push(seat("hx-wait-captain", g.cx, g.cy, "等團長開團"));
+    if (!cap) hexes.push(seat("hx-wait-lead", g.cx, g.cy, "等 PM 開工"));
     for (let i = names.length; i < names.length + ghosts && i < g.slots.length; i++) {
-      hexes.push(seat(`hx-seat-${i}`, g.cx + g.slots[i][0], g.cy + g.slots[i][1], "等隊員加入"));
+      hexes.push(seat(`hx-seat-${i}`, g.cx + g.slots[i][0], g.cy + g.slots[i][1], "等成員加入"));
     }
     const canvas = div().relative().w(g.w).h(g.h).flex_none().children(hexes).children(edges);
 
@@ -454,7 +456,7 @@ export default class SwarmBoard extends View {
   // The last few posts, newest first, with a bar in the sender's colour.
   feed(t, members, posts, rows = 3) {
     const recent = posts.slice(-rows).reverse();
-    if (!recent.length) return div().px(18).pt(10).text_size(12.5).text_color(t.dim).child("團長開團後，對話會出現在這裡。");
+    if (!recent.length) return div().px(18).pt(10).text_size(12.5).text_color(t.dim).child("PM 開工後，對話會出現在這裡。");
     return v_flex().px(16).pt(8).gap(6)
       .child(div().px(2).text_size(12).text_color(t.muted).child("最新對話"))
       .children(recent.map((p, i) => {
@@ -491,13 +493,13 @@ export default class SwarmBoard extends View {
           .range_style((fill) => fill.rounded(2).bg(t.foreground))
           .child(SliderThumb.new(s).size(13).rounded(7).bg(t.foreground).ml(-6)))) : div().h(20);
     // The whole run as one strip: a tick per post in the sender's colour (taller for the
-    // captain, green and tallest for [done]); click one to jump there.
+    // PM, green and tallest for [done]); click one to jump there.
     const ticks = n ? h_flex().h(18).w_full().items_end().gap(n > 120 ? 0 : 1).children(all.map((p, i) => {
       const color = p.done ? GREEN : VENDOR[members[p.from]?.agent] ?? GREY;
       // each post owns an equal slot (so ticks line up with the slider); the bar in it stays narrow
       return div().id(`tick-${i}`).flex_1().min_w(1).h_full().flex().items_end().justify_center()
         .cursor_pointer().on_click((_, cx) => this.seek(i + 1, cx, true))
-        .child(div().w_full().max_w(12).h(p.done ? 18 : p.from === "captain" ? 12 : 8).rounded(1).bg(color).opacity(i < at ? 1 : 0.25));
+        .child(div().w_full().max_w(12).h(p.done ? 18 : p.from === LEAD ? 12 : 8).rounded(1).bg(color).opacity(i < at ? 1 : 0.25));
     })) : div().h(18);
     const chip = (id, label, on, onClick) => div().id(id).px(9).h(26).rounded(7).flex().items_center().cursor_pointer()
       .bg(on ? t.background : t.hover).when(on, (el) => el.border_1().border_color(t.border))
@@ -548,7 +550,7 @@ export default class SwarmBoard extends View {
 
   boardTab(t, b, posts) {
     const members = b?.members ?? {};
-    if (!posts.length) return div().p(20).text_size(13).text_color(t.dim).child("團長開團後，貼文會出現在這裡。");
+    if (!posts.length) return div().p(20).text_size(13).text_color(t.dim).child("PM 開工後，貼文會出現在這裡。");
     return v_flex().id("posts").flex_1().min_h(0).p(16).gap(10).overflow_y_scrollbar()
       .children([...posts].reverse().map((p) => this.postCard(t, p, members)));
   }
@@ -573,12 +575,12 @@ export default class SwarmBoard extends View {
             .bg(st === "blocked" ? AMBER_FILL : st === "working" ? "#EFF4FC" : "#F2F3F5")
             .text_color(st === "blocked" ? AMBER : st === "working" ? BLUE : t.muted)
             .child(STATE[st] ?? st)))
-        .when(n !== "captain", (el) => el
+        .when(n !== LEAD, (el) => el
           .child(h_flex().w_full().h(4).rounded(2).bg(t.border)
             .child(div().h_full().rounded(2).bg(GREEN).flex_grow(pct)).child(div().h_full().flex_grow(1 - pct)))
           .child(div().text_size(12).text_color(t.dim).child(`任務 ${pg?.settled ?? 0}/${pg?.given ?? 0} 完成 · 貼文 ${pg?.posts ?? 0} 則`)));
     };
-    const order = [...(members.captain ? ["captain"] : []), ...ordered(members)];
+    const order = [...(members[LEAD] ? [LEAD] : []), ...ordered(members)];
     return v_flex().id("members").flex_1().min_h(0).p(16).gap(10).overflow_y_scrollbar().children(order.map(card));
   }
 

@@ -1,40 +1,25 @@
-# 參考截圖的提示詞
+# 參考圖是怎麼來的
 
-`style/reference.png` 是訓練家用 ChatGPT 產圖、照下面這段提示詞產生的（2026-12-04）。這張圖不進 git；沒有它的話，用同一段提示詞自己產一張，存成 `style/reference.png`。
+`style/` 的三張參考圖（`reference-crypt.png`、`reference-village.png`、`reference-cast.png`）不進 git：它們是老闆用產圖模型（gpt-image-2.5-sunburst，16:9、1K）照下面的提示詞產生的（2026-12-07）。要跑這個範例，先照提示詞自己產三張，用這三個檔名放進 `style/`。它們只用來定畫法：視角、鏡頭的高度、明暗、用色、人物大小、介面的樣子。圖裡的造型不是遊戲的設定，遊戲的世界觀和造型照 `GAME.md`，由 PM 定。想換風格，就改提示詞自己產三張，用同樣的檔名放進來。
 
-這張圖只拿來定畫風（像素大小、描邊、上色、頭身比、地形、背景層次、介面框）。圖裡的香菇屋、香菇怪、果凍怪、文字和地名不會出現在遊戲裡，遊戲的世界觀和造型照 `GAME.md`〈畫面〉。
+三張共用的開頭（視角和畫法）：
 
-```text
-產生一張楓之谷風格的 2D 橫向卷軸 MMORPG 遊戲畫面，16:9 橫式構圖，看起來像正在遊玩中的實際截圖。
+> Intended use: art-style reference screenshot for an original isometric 2D action RPG.
+>
+> Camera: the classic 2:1 isometric projection of late-1990s action RPGs — floor tiles are diamonds twice as wide as they are tall, walls rise straight up. The camera is very high and very far: the view is very wide. Characters are tiny, each only about one-twentieth of the screen height.
+>
+> Look: pre-rendered 3D sprites on hand-painted tiles, crisp unsmoothed pixels with visible dithering, realistic proportions. Dark, moody palette: slate grey stone, rust, bone white, moss green; the only bright things are fire and magic.
 
-【美術風格】
-精緻像素風、Q 版人物、大頭小身體、清楚的輪廓線、明亮柔和的色彩，帶有早期韓系 2D 線上遊戲的可愛冒險氛圍。人物、怪物、建築與地形的像素密度一致。
+每張再接自己的場景：
 
-【鏡頭與角色比例】
-固定正側面視角，鏡頭拉遠，呈現完整的平台關卡。
-玩家角色高度約佔畫面的 8%，全身可見，位於畫面中央偏左。
-角色戴綠色冒險帽、穿短披風、手持法杖，正在施放小型火球攻擊怪物。
+- `reference-crypt.png`：a torch-lit stone crypt seen from very high above; a lone hooded adventurer with a spear surrounded by a horde of about forty tiny monsters; an enormous, over-the-top skill that fills most of the screen — a huge expanding ring of pale blue spirit blades with long glowing trails, more shockwave rings behind it, chain lightning jumping from monster to monster, pillars of light where monsters die, the whole chamber lit cold blue; dozens of pieces of loot fountaining out, some marked by tall beams of light.
+- `reference-village.png`：a small walled frontier village at dusk seen from very high above; a cobbled square with a well, timber-and-stone houses, a blacksmith's forge, a merchant's stall, a palisade gate with torches, a stone stairway leading down into a crypt.
+- `reference-cast.png`：a line-up on a plain dark background — three playable characters (hooded ranger with a spear, plate warrior with shield and mace, robed mage with staff and floating book) and monsters (moss-covered ghoul, skeleton archer, plague rats, a boss knight in rusted armour twice as tall).
 
-【場景】
-陽光明亮的蘑菇森林村莊。
-三層不同高度的草地平台，平台下方露出泥土與岩石切面，以木梯、繩梯和木橋連接。
-左側有蘑菇屋與任務 NPC，右側有發光傳送門。
-平台上分散配置小蘑菇怪與綠色果凍怪。
-遠景為低對比的森林、山丘、瀑布與藍天，呈現多層視差背景。
+介面（前兩張）：
 
-【遊戲中的動態】
-怪物頭上有細小血條。
-被攻擊的怪物上方出現傷害數字。
-玩家頭上顯示名字「Momo」。
-攻擊特效小巧清楚，不遮住角色與平台。
+> Interface, drawn in dark iron and worn leather with small brass rivets, kept small: a low panel along the bottom centre holding a horizontal red life bar above a horizontal blue mana bar on its left, a row of six square skill slots in the middle, and four small potion slots on its right; a small square minimap in the top-right corner. No round orbs, no statues or figures on the panel.
 
-【遊戲介面】
-左上角：小地圖。
-右上角：角色頭像與 HP、MP。
-左下角：半透明聊天框。
-底部：窄版狀態列，包含 Lv.12、血量、魔力、經驗條，以及 8 格技能與藥水快捷鍵。
-介面保持精簡，主要呈現遊戲場景。
+每張都加：
 
-【避免】
-不要宣傳海報、人物立繪、大比例角色特寫、電影感構圖、厚塗插畫、3D 渲染、等距視角、俯視角、浮水印或品牌標誌。
-```
+> Constraints: no readable text, no letters, no numbers, no logos, no watermark. Every character, monster, building and interface element is an original design and does not come from any existing game.
