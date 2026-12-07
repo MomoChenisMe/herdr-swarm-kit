@@ -7,10 +7,10 @@ overwrite each other: the late one rereads and retries. Posting a message wakes
 the members it names with `hc send`, the way @name wakes a worker in a swarm.
 
   swarm init --title "..."                     the captain starts the board
-  swarm add NAME --agent claude|codex|agy --role ROLE "brief"
+  swarm add NAME --agent claude|codex|agy --role ROLE [--model M] "brief"
   swarm post "@coder the login screen is yours"
   swarm read [--since N] [--json]
-  swarm wait [--since N] [--for NAME] [--timeout S]
+  swarm wait [--since N] [--for NAME] [--timeout S]   (--version V: until the board changes at all)
   swarm status [--json]
   swarm kill NAME
 
@@ -147,8 +147,9 @@ def deliver(board, post):
         if not m.get("terminal"):
             results[name] = "no-terminal"  # e.g. a captain started from a plain shell: it reads the board
             return
-        note =(f"[看板 #{post['seq']}] {post['from']} → @{name}：{post['text']}\n"
-                f"（回覆用 ./swarm/swarm post \"@{post['from']} …\"，看全部用 ./swarm/swarm read）")
+        closing = post["done"] and post["from"] == "captain"  # the captain's [done] closes the run
+        hint = "收團了：不用回覆，停下來就好" if closing else f"回覆用 ./swarm/swarm post \"@{post['from']} …\"，看全部用 ./swarm/swarm read"
+        note = f"[看板 #{post['seq']}] {post['from']} → @{name}：{post['text']}\n（{hint}）"
         code, out = hc("send", m["terminal"], note)
         if code == 0:
             results[name] = "queued" if out.get("status") == "working" and m.get("agent") == "agy" else "sent"
@@ -196,11 +197,12 @@ def fmt(p):
 
 
 AGENTS = {
-    # Each company's CLI, started the way it works under hc (see README.md).
-    "claude": lambda prompt: ["claude", prompt],
-    "codex": lambda prompt: ["codex", "--no-daemon", "-s", "workspace-write",
-                             "-c", "sandbox_workspace_write.network_access=true", prompt],
-    "agy": lambda prompt: ["agy", "-i", prompt],
+    # Each company's CLI, started the way it works under hc (see README.md). model: that CLI's own name
+    # for one of its models (add --model), so the captain can give light work to a smaller model.
+    "claude": lambda prompt, model: ["claude", *(["--model", model] if model else []), prompt],
+    "codex": lambda prompt, model: ["codex", "--no-daemon", "-s", "workspace-write", *(["-m", model] if model else []),
+                                    "-c", "sandbox_workspace_write.network_access=true", prompt],
+    "agy": lambda prompt, model: ["agy", *(["--model", model] if model else []), "-i", prompt],
 }
 
 
@@ -232,7 +234,7 @@ def cmd_add(a):
     rules = HERE / "RULES.md"
     prompt = (f"你是這個 swarm 的 {a.name}（{a.role}）。先讀 {rules} 和 {role_file}，照著做。"
               f"你的任務：{a.brief}")
-    argv = a.cmd.split() + [prompt] if a.cmd else AGENTS[a.agent](prompt)
+    argv = a.cmd.split() + [prompt] if a.cmd else AGENTS[a.agent](prompt, a.model)
     labels = ["--label", f"swarm={BOARD}", "--label", f"swarm.role={a.role}", "--label", f"swarm.agent={a.agent}"]
     mine = os.environ.get("HC_TERMINAL_ID")
     if mine:  # show the member beside the captain in the Herdr window
@@ -246,7 +248,7 @@ def cmd_add(a):
         sys.exit(f"swarm: hc run failed: {out}")
 
     def change(b):
-        b["members"][a.name] = {"agent": a.agent, "role": a.role, "terminal": out["address"],
+        b["members"][a.name] = {"agent": a.agent, "role": a.role, "model": a.model, "terminal": out["address"],
                                 "cwd": cwd, "state": "live", "since": now()}
     update(core, change)
     post = do_post(core, f"@{a.name} {a.brief}", sender=me(board), wake=False)
@@ -256,7 +258,7 @@ def cmd_add(a):
             if p["seq"] == post["seq"]:
                 p["delivery"] = {a.name: "argv"}
     update(core, mark)
-    print(f"{a.name} = {out['address']} ({a.agent}, {a.role}); brief is #{post['seq']}")
+    print(f"{a.name} = {out['address']} ({a.agent}{' ' + a.model if a.model else ''}, {a.role}); brief is #{post['seq']}")
 
 
 def cmd_post(a):
@@ -281,12 +283,16 @@ def cmd_read(a):
 
 
 def cmd_wait(a):
-    """Sleep until a post newer than --since appears (for --for NAME: one naming it)."""
+    """Sleep until a post newer than --since appears (for --for NAME: one naming it).
+    --version V (the board panel): until the board is no longer version V. A reset, a new member,
+    a kill and a delivery mark write the board without adding a post."""
     core = Core()
     deadline = time.time() + a.timeout
 
     def found():
         board, version = load(core)
+        if a.version is not None:
+            return ([] if version == a.version else [version]), version
         hits = [p for p in board["posts"] if p["seq"] > a.since
                 and (not a.for_ or a.for_ in p.get("to", []) or "all" in MENTION_RE.findall(p["text"]))]
         return hits, version
@@ -318,7 +324,9 @@ def cmd_wait(a):
                     alarm = f"blocked: {json.dumps(params, ensure_ascii=False)[:300]}"
         finally:
             ev.kill()
-    if a.json:
+    if a.version is not None:
+        print(f"version {hits[0]}" if hits else alarm or "no change")
+    elif a.json:
         print(json.dumps({"posts": hits, "alarm": alarm}, ensure_ascii=False))
     else:
         for p in hits:
@@ -490,6 +498,7 @@ def main():
     s.add_argument("brief")
     s.add_argument("--agent", choices=sorted(AGENTS), required=True)
     s.add_argument("--role", required=True)
+    s.add_argument("--model", help="that CLI's name for the model, e.g. claude: opus, sonnet, haiku")
     s.add_argument("--cwd")
     s.add_argument("--cmd", help=argparse.SUPPRESS)  # tests: a stand-in program
     s.set_defaults(fn=cmd_add)
@@ -505,6 +514,7 @@ def main():
     s = sub.add_parser("wait")
     s.add_argument("--since", type=int, default=0)
     s.add_argument("--for", dest="for_")
+    s.add_argument("--version", type=int, help="wake on any write: return once the board is not this version")
     s.add_argument("--timeout", type=float, default=600)
     s.add_argument("--any", action="store_true", help="also wake when a member is blocked or ends")
     s.add_argument("--json", action="store_true")

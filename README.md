@@ -30,15 +30,15 @@ The rules, role files, `GAME.md` and the panel's labels are in Traditional Chine
 | `@name` wakes someone | `swarm post` types the post into each named member's terminal with `hc send` |
 | Waiting for a post | `swarm wait` subscribes to `hc events --doc swarm-board` |
 | Who is busy, who is waiting | The state each CLI reports itself (OSC 7501), shown by `swarm status` and the Herdr sidebar |
-| Adding and removing members | `swarm add` (`hc run --bg`) / `swarm kill` |
+| Adding and removing members | `swarm add` (`hc run --bg`) / `swarm kill`. `swarm add --model <name>` starts that member on one of its CLI's models (Claude Code: `opus`, `sonnet`, `haiku`), so light work can go to a smaller model |
 | Board view | The Herdr mod `swarm/herdr-mod/swarm-board`, laid out after Antigravity's swarm view (overview, board, members, a hive graph and a replay); without the mod, run `swarm watch` in any terminal |
 
 ```sh
 swarm init --title "..."                     # the captain starts the board
-swarm add NAME --agent claude|codex|agy --role ROLE "brief"
+swarm add NAME --agent claude|codex|agy --role ROLE [--model M] "brief"
 swarm post "@coder the login screen is yours"
 swarm read [--since N] [--json]
-swarm wait [--since N] [--for NAME] [--timeout S]
+swarm wait [--since N] [--for NAME] [--timeout S]   # --version V: until the board changes at all (the panel uses it)
 swarm status [--json]
 swarm kill NAME
 ```
@@ -87,10 +87,12 @@ The panel has four pages, laid out after Antigravity's swarm view:
 
 - **關係圖** (graph): the captain in the middle hexagon, the members around it; before a run, dashed empty seats. Each outline fills in green as its tasks are done, and a full green ring means everything handed to it is done. When someone posts, a dot in the sender's colour travels along the line to each named member and leaves a blue outline and arrow for a moment; an orange dashed line means waiting for your approval. The three latest messages are listed below.
 - **Timeline**, under the graph: every post of the run in one strip, coloured by the vendor that posted (the captain's are taller, `[done]` is the tallest, in green); click one to jump to it. ▶ replays from the first post, and **點名** (mentions) switches to who called whom and how often.
-- **總覽** (overview): posts, tasks, elapsed time and each member's progress. **看板** (board): every post. **成員** (members): each CLI and its state; click one to switch to its terminal.
+- **總覽** (overview): posts, tasks, elapsed time and each member's progress. **看板** (board): every post. **成員** (members): each CLI, its model if one was given, and its state; click one to switch to its terminal.
 - When a member is waiting for your approval, a bar at the top says who it is (「○○在等你同意」) with **切過去 →** (switch); click it to go straight to its terminal.
 
-How tasks are counted: a captain's post that names a member is one task for that member; that member's next `[done]` post settles all its earlier tasks; the captain's closing `[done]` settles everything still open (members often answer a small follow-up fix without `[done]`).
+How tasks are counted: a captain's post that names a member is one task for that member; that member's next `[done]` post settles all its earlier tasks; the captain's closing `[done]` settles everything still open (members often answer a small follow-up fix without `[done]`). The closing post tells every member to stop without answering, so the board ends on it.
+
+The panel redraws on every write to the board, not only on a new post: the captain appears at `swarm init`, each member at `swarm add`, and `swarm reset` empties it at once.
 
 ### Without the mod
 

@@ -135,7 +135,7 @@ export default class SwarmBoard extends View {
     cx.spawn(async (cx) => {
       let first = true;
       for (;;) {
-        let seq = 0;
+        let version = -1;
         try {
           const r = await exec(this.swarm, ["read", "--json"], { timeout: 30000 });
           if (r.code === 0) {
@@ -143,7 +143,7 @@ export default class SwarmBoard extends View {
             this.board = JSON.parse(r.stdout);
             this.error = null;
             const posts = this.board.posts ?? [];
-            seq = posts.length ? posts[posts.length - 1].seq : 0;
+            version = this.board.version;
             this.syncSlider(posts.length);
             if (!first && this.cursor == null && posts.length > before) this.fly(posts[posts.length - 1], cx);
             first = false;
@@ -156,7 +156,8 @@ export default class SwarmBoard extends View {
         cx.notify();
         if (this.error) { await cx.sleep(5000); continue; }
         try {
-          await exec(this.swarm, ["wait", "--since", String(seq), "--timeout", "290"], { timeout: 300000 });
+          // Any write, not only a new post: a reset, a member joining or leaving, a delivery mark.
+          await exec(this.swarm, ["wait", "--version", String(version), "--timeout", "290"], { timeout: 300000 });
         } catch {
           await cx.sleep(3000);
         }
@@ -567,7 +568,7 @@ export default class SwarmBoard extends View {
           .child(this.icon(m.agent, 24))
           .child(v_flex().flex_1().min_w(0)
             .child(div().text_size(14).font_semibold().text_color(t.foreground).child(`${roleOf(members, n)}　${n}`))
-            .child(div().text_size(12).text_color(t.muted).child([VENDOR_NAME[m.agent] ?? m.agent, m.terminal].filter(Boolean).join(" · "))))
+            .child(div().text_size(12).text_color(t.muted).child([VENDOR_NAME[m.agent] ?? m.agent, m.model, m.terminal].filter(Boolean).join(" · "))))
           .child(div().px(8).py(2).rounded(6).text_size(12)
             .bg(st === "blocked" ? AMBER_FILL : st === "working" ? "#EFF4FC" : "#F2F3F5")
             .text_color(st === "blocked" ? AMBER : st === "working" ? BLUE : t.muted)
