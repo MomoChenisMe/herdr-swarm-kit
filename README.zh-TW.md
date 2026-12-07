@@ -50,21 +50,44 @@ git clone https://github.com/MomoChenisMe/herdr-swarm-kit.git ~/Documents/GitHub
 3. PM `swarm init`、決定要哪些人、一個一個 `swarm add`，成員出現在 PM 底下。
 4. 側欄出現「等你處理」時，是某個成員要你同意（例如 Antigravity 第一次用看板指令之前）。
 
-## 各家在 hc 裡要注意的（2026-12-04 實測）
+## 各家在 hc 裡要注意的（2026-12-04、2026-12-07 實測）
 
 - **Claude Code**：新資料夾先問要不要信任，預設選項是「No, exit」。`--allowedTools` 會把後面的字都當成工具名，提示詞要放在它前面。
 - **Codex**：要用 `codex --no-daemon -s workspace-write -c sandbox_workspace_write.network_access=true`。預設沙盒連不到 hc，`hc send` 失敗（`unavailable`），而且它可能不顯示錯誤就回「ok」。信任資料夾的畫面不回報狀態，`swarm status` 和 `swarm watch` 會直接看畫面，標成卡住。
-- **Antigravity**（`agy -i`）：信任資料夾、執行看板指令都會先問（選 2「這次對話都允許 `./swarm/swarm`」就不再問）；它工作中收到的訊息會排進佇列，做完手上的才處理，看板上會標「排隊中」。
+- **Antigravity**（`agy -i`）：信任資料夾、執行看板指令都會先問（選 2「這次對話都允許 `./swarm/swarm`」就不再問）；它工作中收到的訊息會排進佇列，做完手上的才處理，看板上會標「排隊中」。新加進來的 `agy` 成員，一開始可能短暫顯示卡在登入驗證，會自己恢復；它的沙盒讀不到這個資料夾以外的檔案；PM 貼收工之後它會自己結束。
+- **把成員請回來**：成員的命令列工具已經結束了，看板上還是算它在。先 `swarm kill 名字`，再 `swarm add 名字 …` 一次（範例的第二輪，PM 就是這樣把 QA 請回來）。
+
+## 範例：跑一次的結果（2026-12-07）
+
+老闆交給 PM 的就一段話：照 `GAME.md` 做出這款遊戲的初版（選角、村莊、地城，一個人在瀏覽器裡玩得起來，技能要夠華麗）；程式交給 Claude 的成員，難的用 opus、簡單的用 sonnet 或 haiku，圖交給 Codex，測試交給 Antigravity。
+
+| | |
+|---|---|
+| PM 開的團隊 | PM：Claude Code，Fable 5.2 · `senior`（核心）和 `fx`（特效）：Opus 5.5 · `engineer`（介面）：Sonnet 5.5 · `designer`（數值和文字）：Haiku 5.5 · `artist`：Codex，GPT-6.1 Sol · `qa`：Antigravity，Gemini 4 Neon，等有東西能玩了才請進來 |
+| 第一版 | 2 小時 24 分、136 則貼文。老闆只動手一次：同意 Antigravity 第一次用看板指令 |
+| 做出來的 | 《沉鐘餘燼》：選角（兩個職業，各三招）、有商人的村莊、一層地城（三波小怪和頭目）、有稀有度和隨機屬性的掉寶、升級、存檔。JavaScript、HTML、CSS 約 9,000 行，資料約 1,000 行，圖 25 項 |
+| 第二輪 | 老闆自己玩過，退回兩點：放招時畫面震得看不清楚、右鍵技能冷卻太久。PM 分給 `fx`、`designer`、`senior`，重新請一位 QA，1 小時 14 分收工（26 則）：震動最多約 6 px，右鍵按住每 0.8 秒放一次。這兩個上限已經寫進 `GAME.md` |
+| 額度 | Codex（ChatGPT Plus）畫圖加修圖用掉 5 小時額度的三成左右；兩輪 QA 用掉 Antigravity（Google AI Pro）5 小時額度的快七成。兩邊都沒用完；程式都跑在 Claude 上 |
+
+<p>
+  <img src="docs/sample-run/title.jpg" width="49%" alt="標題畫面：遊戲名稱和兩個職業的三招技能">
+  <img src="docs/sample-run/knell.jpg" width="49%" alt="近戰職業的全畫面大招：金色震波掃過整個房間">
+  <img src="docs/sample-run/winterfall.jpg" width="49%" alt="法術職業的全畫面大招：冰星砸滿整個房間">
+  <img src="docs/sample-run/boss.jpg" width="49%" alt="頭目戰：地上的紅圈預告頭目下一招">
+</p>
+
+截圖是第二輪 QA 測試時留下的（左上角的綠字是遊戲的除錯資訊）。遊戲本身不在這個 repo 裡：每跑一次，就照 `GAME.md` 做出自己的一份。自動測試量得到每秒格數和 console 錯誤；好不好玩、手感對不對，PM 收工前自己玩一次再決定。
 
 ## 看板畫面
 
 <p>
-  <img src="docs/swarm-board.png" width="32%" alt="一場跑完的關係圖：團長在中間，三個隊員的外框都變成整圈綠">
-  <img src="docs/swarm-board-replay.png" width="32%" alt="重播到第 19 則：團長的訊息沿著線飛向畫師">
-  <img src="docs/swarm-board-empty.png" width="32%" alt="開工前：虛線的空位">
+  <img src="docs/swarm-board.png" width="24%" alt="範例跑完：PM 在中間，六個成員圍著，外框都是整圈綠">
+  <img src="docs/swarm-board-message.png" width="24%" alt="第 16 則：PM 對美術設計師第一張圖的意見，沿著線飛過去">
+  <img src="docs/swarm-board-approval.png" width="24%" alt="QA 在等你同意：橘色虛線外框，最上面一條提示">
+  <img src="docs/swarm-board-empty.png" width="24%" alt="開工前：虛線的空位">
 </p>
 
-左：一場跑完（彩排，48 則貼文）。中：重播到第 19 則，帶頭的退回美術的圖，訊息正飛過去。右：開工前。這三張是職位改名之前截的（帶頭的叫團長，成員叫工匠、畫師、斥候），下一場跑完會換掉。
+從左到右，都是範例那一場：跑完（162 則貼文，PM 和六個成員，外框都是整圈綠）；第 16 則，PM 對美術設計師第一張圖的意見正飛過去（重播看起來也一樣）；QA 在等你同意，橘色虛線外框和最上面那一條；開工前。
 
 ```sh
 herdr-app check swarm/herdr-mod/swarm-board      # 只檢查，不安裝

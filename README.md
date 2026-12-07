@@ -62,21 +62,44 @@ git clone https://github.com/MomoChenisMe/herdr-swarm-kit.git ~/Documents/GitHub
 3. The PM runs `swarm init`, decides who is needed, and runs `swarm add` for each member; they appear under the PM.
 4. When the sidebar shows "Needs you", a member is waiting for your approval (for example Antigravity before its first board command).
 
-## Notes for each CLI under hc (tested 2026-12-04)
+## Notes for each CLI under hc (tested 2026-12-04 and 2026-12-07)
 
 - **Claude Code**: in a new folder it first asks whether to trust it, and the default choice is "No, exit". `--allowedTools` takes every word after it as a tool name, so put the prompt before it.
 - **Codex**: run it as `codex --no-daemon -s workspace-write -c sandbox_workspace_write.network_access=true`. The default sandbox cannot reach hc, so `hc send` fails (`unavailable`), and Codex may answer "ok" without showing the error. Its trust-folder screen reports no state, so `swarm status` and `swarm watch` read the screen and mark it as stuck.
-- **Antigravity** (`agy -i`): asks before trusting the folder and before running board commands (choose 2, "allow `./swarm/swarm` for this conversation", and it stops asking). A message that arrives while it works is queued until it finishes the current job; the board marks it as queued.
+- **Antigravity** (`agy -i`): asks before trusting the folder and before running board commands (choose 2, "allow `./swarm/swarm` for this conversation", and it stops asking). A message that arrives while it works is queued until it finishes the current job; the board marks it as queued. A newly added `agy` member may show as blocked on sign-in for a moment; it clears by itself. Its sandbox cannot read files outside this folder. It exits after the PM's closing post.
+- **Bringing a member back**: a member whose CLI has exited still counts on the board. Run `swarm kill NAME`, then `swarm add NAME …` again (the PM did this to bring QA back for the second round).
+
+## A sample run (2026-12-07)
+
+The boss's whole brief to the PM: build the first version of the game in `GAME.md` (character select, a village and a dungeon, playable alone in the browser, with showy skills); code goes to Claude members, opus for the hard parts and sonnet or haiku for the simple ones, images to Codex, testing to Antigravity.
+
+| | |
+|---|---|
+| Team the PM picked | PM: Claude Code, Fable 5.2 · `senior` (core) and `fx` (effects): Opus 5.5 · `engineer` (interface): Sonnet 5.5 · `designer` (numbers and text): Haiku 5.5 · `artist`: Codex, GPT-6.1 Sol · `qa`: Antigravity, Gemini 4 Neon, brought in once there was something to play |
+| First version | 2 h 24 min and 136 posts. The boss stepped in once, to approve Antigravity's first board command |
+| What it built | 《沉鐘餘燼》: character select (two classes, three skills each), a village with a merchant, one dungeon level with three waves of monsters and a boss, loot with rarities and random stats, levels and saving. About 9,000 lines of JavaScript, HTML and CSS, 1,000 lines of data and 25 images |
+| Second round | The boss played it and sent back two things: the screen shake made the fights hard to follow, and the right-click skill waited too long between casts. The PM gave them to `fx`, `designer` and `senior`, brought in a new QA, and closed in 1 h 14 min (26 posts): shake at most about 6 px, right-click skills every 0.8 s while held. Those two limits are now in `GAME.md` |
+| Quota | Codex (ChatGPT Plus) used about a third of its 5-hour limit for all the images and fixes; the two QA rounds used about two thirds of Antigravity's 5-hour limit (Google AI Pro). Neither ran out; the code ran on Claude |
+
+<p>
+  <img src="docs/sample-run/title.jpg" width="49%" alt="Title screen: the game's name and the two classes with their three skills">
+  <img src="docs/sample-run/knell.jpg" width="49%" alt="The melee class's full-screen skill: golden shock rings across a room of monsters">
+  <img src="docs/sample-run/winterfall.jpg" width="49%" alt="The caster's full-screen skill: ice stars falling over the room">
+  <img src="docs/sample-run/boss.jpg" width="49%" alt="The boss fight: a red ring on the floor warns of the boss's next attack">
+</p>
+
+Screenshots from QA's test runs in the second round (the green text at the top left is the game's debug readout). The game is not in this repo: each run builds its own from `GAME.md`. Automated runs tell you the frame rate and the console errors; whether it feels right is for you to play and decide before the PM closes.
 
 ## Board panel
 
 <p>
-  <img src="docs/swarm-board.png" width="32%" alt="A finished run on the graph: the lead in the middle, all three members' outlines a full green ring">
-  <img src="docs/swarm-board-replay.png" width="32%" alt="Replay at post 19: the lead's message travelling along the line to the artist">
-  <img src="docs/swarm-board-empty.png" width="32%" alt="Before a run: dashed empty seats">
+  <img src="docs/swarm-board.png" width="24%" alt="The end of the sample run: the PM in the middle and six members around it, every outline a full green ring">
+  <img src="docs/swarm-board-message.png" width="24%" alt="Post 16: the PM's notes on the artist's first image travelling along the line to the artist">
+  <img src="docs/swarm-board-approval.png" width="24%" alt="QA waiting for approval: an orange dashed outline and a bar at the top">
+  <img src="docs/swarm-board-empty.png" width="24%" alt="Before a run: dashed empty seats">
 </p>
 
-Left: a finished run (rehearsal, 48 posts). Middle: replay at post 19, where the lead sends the artist's image back and the message is on its way. Right: before a run. These three were taken before the roles were renamed (the lead was 團長, the members 工匠, 畫師, 斥候); they will be replaced after the next full run.
+From the left, all from the sample run: the end (162 posts, the PM and six members, every outline a full green ring); post 16, the PM's notes on the artist's first image on their way to the artist (a replay looks the same); QA waiting for your approval, with the orange dashed outline and the bar at the top; before the run.
 
 ```sh
 herdr-app check swarm/herdr-mod/swarm-board      # check only, no install
